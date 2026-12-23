@@ -222,22 +222,7 @@
   margin: 0;
 }
 
-.icone {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 99px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--tomato);
-  color: var(--on-ink);
-}
 
-.icone[data-tipo="cliente"] {
-  background: var(--butter);
-  color: var(--ink);
-}
 
 .textoLinha {
   flex: 1;
@@ -260,38 +245,168 @@
   text-decoration: underline;
 }
 
-.timeline {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
 
-.timeline li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px;
-}
 
-.tlIcone {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 99px;
-  background: var(--ink);
-  color: var(--on-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
-.arquivo {
-  overflow-wrap: anywhere;
-}
 
 @media (max-width: 760px) {
   .tiles {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Pontos de atenção */
+.contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--tomato);
+  color: var(--on-ink);
+  font-size: 13px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.filtrosAtencao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.filtrosAtencao button {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+
+.filtrosAtencao button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+
+button.mais {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Acessos */
+.acessos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.acessos li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.acesso {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 10px;
+  border-radius: var(--r-tile);
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  color: inherit;
+  transition: background-color 0.2s;
+}
+
+.acesso:hover,
+.acesso:focus-visible {
+  background: var(--well);
+}
+
+.acessoIcone {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-3);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.iconeBtn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 99px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--well);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.iconeBtn:hover {
+  background: var(--line-2);
+}
+
+.iconeOk {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.iconeOk:hover {
+  background: var(--ink);
+}
+
+.aa {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.linkForm {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.linkForm input,
+.linkForm select {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.erroLink {
+  margin: 0 0 8px;
+  color: var(--tomato);
+  font-size: 14px;
+  font-weight: 600;
 }

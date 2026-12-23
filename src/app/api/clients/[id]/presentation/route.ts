@@ -10,7 +10,7 @@ import { loadClients, loadReferenceDate } from "@/lib/queries";
 export const GET = protectedRoute<IdContext>(async (_req, ctx) => {
   const id = await idParam(ctx);
   const db = getDb();
-  const [[client], refDate] = await Promise.all([loadClients(db, id), loadReferenceDate(db)]);
+  const [[client], refDate] = await Promise.all([loadClients(db, id, { withPositions: true }), loadReferenceDate(db)]);
   if (!client) throw notFound("Cliente");
   return Response.json(presentationView(client, refDate));
 });

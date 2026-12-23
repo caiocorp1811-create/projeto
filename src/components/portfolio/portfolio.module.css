@@ -1,0 +1,519 @@
+/* Peças de carteira: filtro de período, distribuição interativa, posição atual e tabela de ativos. */
+
+.pos {
+  color: var(--good);
+}
+
+.neg {
+  color: var(--tomato);
+}
+
+/* ---- período ---- */
+
+.periodo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.periodoBarra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--well);
+}
+
+.chips button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chips button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.mensal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mensal input {
+  accent-color: var(--ink);
+  width: 16px;
+  height: 16px;
+}
+
+.datas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.datas label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.datas input {
+  height: 40px;
+}
+
+.comparacao {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.vazio {
+  padding: 40px 0;
+  text-align: center;
+}
+
+.tituloBloco {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ---- distribuição interativa ---- */
+
+.distInterativa {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rosca {
+  position: relative;
+  width: min(220px, 70%);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.rosca svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.roscaCentro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+}
+
+.roscaCentro span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.roscaCentro strong {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.abasClasse {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--well);
+}
+
+.abasClasse button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  position: relative;
+}
+
+.abasClasse button small {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.abasClasse button[aria-selected="true"] {
+  background: #ffffffd9;
+  color: var(--ink);
+  box-shadow: 0 6px 14px -10px #281e1466;
+}
+
+.abasClasse button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -2px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--cor);
+}
+
+.listaAtivos {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.listaAtivos li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.listaAtivos li + li {
+  border-top: 1px solid var(--line);
+}
+
+.pontoAtivo {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 99px;
+}
+
+.ativoNome {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ativoNome strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.verTodos {
+  align-self: center;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 99px;
+}
+
+.verTodos:hover {
+  background: var(--well);
+}
+
+/* ---- posição atual ---- */
+
+.posicao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.saldoCarteira {
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: var(--r-tile);
+  overflow: hidden;
+  background: #ffffffe6;
+  box-shadow: var(--shadow-pop);
+}
+
+.saldoValor {
+  flex: 1.6 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 22px;
+}
+
+.saldoValor > span:first-child {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.saldoValor strong {
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.saldoVariacao {
+  flex: 1 1 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  padding: 20px 22px;
+  background: #dcefdc;
+  color: var(--good);
+  text-align: right;
+}
+
+.saldoVariacao[data-neg] {
+  background: #f6ddd3;
+  color: var(--tomato);
+}
+
+.saldoVariacao strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.saldoVariacao small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.linhaSaldo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px;
+  border-radius: var(--r-tile);
+  background: #ffffffad;
+  border: 1px solid var(--rim);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.linhaSaldo strong {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.destaques {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 22px;
+  border-radius: var(--r-tile);
+  background: #ffffffad;
+  border: 1px solid var(--rim);
+}
+
+.destaques h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.destaquesGrade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px 24px;
+}
+
+.destaquesGrade > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.destaquesGrade > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+
+.destaqueLinha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+}
+
+.destaqueLinha strong {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---- tabela de ativos ---- */
+
+.ativos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.filtros label,
+.faixa {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filtros .input,
+.filtros select,
+.filtros input {
+  height: 42px;
+}
+
+.faixa {
+  border: 0;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.faixa legend {
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.faixa input {
+  width: 84px;
+  padding: 0 12px;
+}
+
+.busca {
+  position: relative;
+  flex: 1 1 220px;
+}
+
+.busca svg {
+  position: absolute;
+  left: 16px;
+  bottom: 13px;
+  color: var(--muted);
+}
+
+.busca input {
+  width: 100%;
+  padding-left: 42px;
+}
+
+.resumoFiltro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.limparFiltros {
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tabelaBox {
+  border-radius: var(--r-tile);
+  background: #ffffff80;
+  border: 1px solid var(--rim);
+  overflow: auto;
+  max-height: 560px;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tabela th {
+  position: sticky;
+  top: 0;
+  background: #f6f3ee;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+
+.tabela td {
+  padding: 10px 14px;
+  border-top: 1px solid #17191a12;
+  vertical-align: top;
+}
+
+.tabela td > strong,
+.tabela td > span {
+  display: block;
+}
+
+.tabela td > strong {
+  font-weight: 600;
+}
+
+.num {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.classeTag {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.classeTag span {
+  width: 9px;
+  height: 9px;
+  border-radius: 99px;
+}
+
+.linkCliente {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}

@@ -23,7 +23,13 @@ export const updateTaskSchema = z
 
 export const noteSchema = z.object({
   texto: z.string().trim().min(1, "A nota não pode ser vazia.").max(10_000),
+  /** Título do registro de contexto (ex.: "Reunião de alinhamento"). */
+  titulo: z.string().trim().max(200).nullish(),
+  /** Data do acontecimento; vazio = hoje. */
+  data: isoDate.nullish(),
 });
+
+export const updateNoteSchema = noteSchema.partial().refine((v) => Object.keys(v).length > 0, "Envie ao menos um campo.");
 
 /** Hoje (AAAA-MM-DD) no fuso do escritório, para decidir o que está atrasado. */
 export function todayInSaoPaulo(now = new Date()): string {
@@ -70,11 +76,22 @@ export function sortTasks<T extends { status: string; data_limite: string | null
   });
 }
 
-type NoteRow = { id: string; clientId: string; body: string; createdAt: Date; updatedAt: Date };
+type NoteRow = {
+  id: string;
+  clientId: string;
+  title?: string | null;
+  occurredOn?: string | null;
+  body: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
 
 export const noteDto = (n: NoteRow) => ({
   id: n.id,
   cliente_id: n.clientId,
+  titulo: n.title ?? null,
+  /** Data do acontecimento (ou da criação, no fuso de São Paulo). */
+  data: n.occurredOn ?? todayInSaoPaulo(n.createdAt),
   texto: n.body,
   criada_em: n.createdAt.toISOString(),
   atualizada_em: n.updatedAt.toISOString(),

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AssistantBubble } from "@/components/assistant/assistant-bubble";
 import { IconBell, IconLogout, IconPlus, IconSearch, IconUpload } from "@/components/icons";
 import { logout } from "@/lib/auth-actions";
 import { ASSESSOR } from "@/lib/config";
@@ -33,13 +34,13 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
 
       <div className={styles.body}>
         <nav aria-label="Atalhos" className={`${styles.dock} rv`} style={{ animationDelay: "120ms" }}>
-          <Link href="/clientes" aria-label="Buscar cliente" data-label="Buscar cliente" className={styles.dockItem}>
+          <Link href="/clientes?situacao=todos" aria-label="Buscar cliente" data-label="Buscar cliente" className={styles.dockItem}>
             <IconSearch size={19} />
           </Link>
           <Link href="/tarefas" aria-label="Nova tarefa" data-label="Nova tarefa" className={styles.dockItem}>
             <IconPlus size={19} />
           </Link>
-          <Link href="/importar" aria-label="Importar planilha" data-label="Importar planilha" className={styles.dockItem}>
+          <Link href="/importar" aria-label="Importar dados" data-label="Importar dados" className={styles.dockItem}>
             <IconUpload size={19} />
           </Link>
           <hr className={styles.dockSep} />
@@ -52,6 +53,7 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
 
         <main className={styles.main}>{children}</main>
       </div>
+      <AssistantBubble />
     </div>
   );
 }

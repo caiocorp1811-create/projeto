@@ -304,3 +304,192 @@
 .neg {
   color: var(--tomato);
 }
+
+/* ---- contexto ---- */
+
+.notaLinha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notaLinha label:first-child {
+  flex: 1 1 200px;
+}
+
+.notaLinha input {
+  width: 100%;
+  height: 42px;
+}
+
+.contexto {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.contexto li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 2px;
+}
+
+.contexto li + li {
+  border-top: 1px solid var(--line);
+}
+
+.contextoTopo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.contextoTopo strong {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.contextoGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.contextoLado {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.contextoChat {
+  flex: 1.8 1 460px;
+  min-width: 0;
+}
+
+.tituloIa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tituloIa span {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--pine);
+  color: var(--on-ink);
+}
+
+.subtitulo {
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+/* ---- aderência ---- */
+
+.aderencia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.barraRisco {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.barraRiscoTopo {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.trilhoRisco {
+  position: relative;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--well);
+  overflow: visible;
+}
+
+.trilhoRisco > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+}
+
+.trilhoRisco > i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--ink);
+}
+
+/* ---- editar ---- */
+
+.dialogo {
+  margin: auto;
+  border: 0;
+  border-radius: var(--r-card);
+  padding: 0;
+  width: min(440px, calc(100vw - 32px));
+  background: #f6f3ee;
+  box-shadow: var(--shadow-pop);
+}
+
+.dialogo::backdrop {
+  background: #17191a59;
+  backdrop-filter: blur(4px);
+}
+
+.dialogoForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+}
+
+.dialogoForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dialogoAcoes {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.excluir {
+  height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--tomato);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.excluir:hover {
+  background: #c8431f14;
+}
+
+.dist {
+  flex: 1 1 340px;
+}

@@ -1,4 +1,15 @@
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
+import {
+  cleanText,
+  loadWorkbook,
+  normalize,
+  plain,
+  round2,
+  toCode,
+  toIsoDate,
+  toNumber,
+  WorkbookFormatError,
+} from "./cells";
 
 export type ParsedClient = {
   code: string;
@@ -29,67 +40,12 @@ export type ParseResult = {
   warnings: ParseWarning[];
 };
 
-/** Erro que invalida o arquivo inteiro (layout fora do esperado). */
-export class WorkbookFormatError extends Error {}
+export { WorkbookFormatError };
 
 const ALLOCATION_HEADERS = { RF: "rf", RV: "rv", CI: "ci", INT: "intl" } as const;
 type AllocationKey = (typeof ALLOCATION_HEADERS)[keyof typeof ALLOCATION_HEADERS];
 
-/** "Código" -> "CODIGO", "INT." -> "INT". */
-function normalize(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "");
-}
-
-/** Resolve fórmulas, rich text e erros do Excel para um valor simples. */
-function plain(value: ExcelJS.CellValue): unknown {
-  if (value === null || value === undefined || value instanceof Date) {
-    return value ?? null;
-  }
-  if (typeof value === "object") {
-    if ("error" in value) return null;
-    if ("result" in value) return plain(value.result as ExcelJS.CellValue);
-    if ("richText" in value) return value.richText.map((t) => t.text).join("");
-    if ("text" in value) return String(value.text);
-    return null;
-  }
-  return value;
-}
-
-function toNumber(value: unknown): number | null {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (typeof value === "string") {
-    const cleaned = value.replace(/[R$\s]/g, "");
-    if (cleaned === "") return null;
-    // pt-BR: "1.234,56" -> 1234.56
-    const normalized = cleaned.includes(",")
-      ? cleaned.replace(/\./g, "").replace(",", ".")
-      : cleaned;
-    const n = Number(normalized);
-    return Number.isFinite(n) ? n : null;
-  }
-  return null;
-}
-
-function toIsoDate(value: unknown): string | null {
-  if (!(value instanceof Date) || Number.isNaN(value.getTime())) return null;
-  return value.toISOString().slice(0, 10);
-}
-
-function toCode(value: unknown): string | null {
-  const n = toNumber(value);
-  if (n === null || !Number.isInteger(n) || n <= 0) return null;
-  return String(n);
-}
-
-function cleanName(value: unknown): string {
-  return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-}
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const cleanName = cleanText;
 
 function findDataSheet(workbook: ExcelJS.Workbook): ExcelJS.Worksheet {
   // A aba de dados é a que tem os cabeçalhos "Código" e "SALDO".
@@ -111,12 +67,7 @@ function findDataSheet(workbook: ExcelJS.Workbook): ExcelJS.Worksheet {
 export async function parseWorkbook(
   data: ArrayBuffer | Uint8Array,
 ): Promise<ParseResult> {
-  const workbook = new ExcelJS.Workbook();
-  try {
-    await workbook.xlsx.load(data as unknown as ExcelJS.Buffer);
-  } catch {
-    throw new WorkbookFormatError("O arquivo não é um .xlsx válido.");
-  }
+  const workbook = await loadWorkbook(data);
   const ws = findDataSheet(workbook);
 
   // --- cabeçalhos ---------------------------------------------------------

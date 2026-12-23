@@ -93,3 +93,24 @@ export type UpdateTaskInput = z.input<typeof updateTaskSchema>;
 // --- Notas ---
 
 export type Note = ReturnType<typeof noteDto>;
+
+export type NoteInput = { texto: string; titulo?: string | null; data?: string | null };
+
+// --- Ativos ---
+
+export type Position = ClientDetail["ativos"][number];
+export type GlobalPosition = Position & { cliente_id: string; cliente_nome: string; data: string | null };
+
+// --- Edição de cliente ---
+
+export type UpdateClientInput = { nome?: string; codigo?: string; suitability?: string | null };
+
+// --- Acessos ---
+
+export type QuickLink = { id: string; nome: string; url: string; icone: string; ordem: number };
+export type LinkInput = { nome: string; url: string; icone?: string };
+
+// --- Assistente ---
+
+export type AssistantMessage = { papel: "usuario" | "assistente"; texto: string };
+export type AssistantRequest = { mensagens: AssistantMessage[]; cliente_id?: string | null };
