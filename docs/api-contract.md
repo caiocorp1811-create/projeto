@@ -81,9 +81,36 @@ Tudo da lista, mais:
     { "data": "2026-09-11", "saldo": 10000, "variacao_saldo": null, "variacao_saldo_pct": null }
   ],
   "tarefas": [ /* ver Tarefas */ ],
-  "notas":   [ /* ver Notas, mais recentes primeiro */ ]
+  "notas":   [ /* ver Notas, mais recentes primeiro */ ],
+  "total_distribuido": 12500,          // soma dos ativos por classe
+  "saldo_disponivel": 1200.5,          // "Minha carteira"; null se nunca importado
+  "suitability": "Moderado",           // texto do HUB XP
+  "perfil": "moderado",                // conservador | moderado | arrojado | null
+  "ultima_movimentacao": "…",          // ISO, Data/hr da últ. mov.
+  "aderencia": {                       // null sem perfil ou sem distribuição
+    "perfil": "moderado", "desenquadrado": false,
+    "excessos": [{ "classe": "rv", "nome": "Renda Variável", "atual": 0.48, "limite": 0.3 }],
+    "limites": { "rv": 0.3, "int": 0.15 }
+  },
+  "data_ativos": "2026-12-10",         // data da última Diversificação
+  "ativos": [ /* ver Ativos */ ],
+  "destaques": { "maior": { "nome": "…", "rentabilidade": 0.14 }, "menor": { … } }
 }
 ```
+
+Desenquadrado só quando a classe passa do limite do perfil **mais a margem**
+de tolerância (5 p.p., em `src/lib/suitability.ts`). Dentro da margem não há alerta.
+
+### `PATCH /api/clients/:id`
+Qualquer de `{ nome, codigo, suitability }` (`codigo` só dígitos; `suitability` aceita
+`null`). `409` se o código já for de outro cliente.
+
+### `DELETE /api/clients/:id` → `204`
+Apaga o cliente com saldos, ativos, tarefas e notas. Se ele vier de novo numa
+importação, é recriado.
+
+`valor_por_classe` e `total_distribuido` somam os ativos quando há Diversificação. Podem passar do
+`saldo_atual`, porque o Patrimônio XP não inclui a conta internacional. `ci` é o saldo disponível.
 
 ## `GET /api/clients/:id/presentation`  (modo apresentação)
 
@@ -96,15 +123,29 @@ consulta notas ou tarefas, e o código interno (`codigo`) também não vai.
   "saldo_atual": 10500.5, "data_saldo": "2026-10-09",
   "variacao_saldo": 500.5, "variacao_saldo_pct": 0.05005,
   "distribuicao": { … }, "valor_por_classe": { … },
-  "historico": [ … ]
+  "historico": [ … ],
+  "saldo_disponivel": 1200.5, "saldo_anterior": 10000, "data_ativos": "2026-12-10",
+  "ativos": [ /* Ativos, sem campos internos */ ],
+  "destaques": { … }
 }
 ```
+Suitability, perfil e aderência **não** vão para a apresentação.
 
 ---
 
-## Upload da planilha
+## Upload
 
-### `POST /api/imports`
+### `POST /api/imports` (relatórios do HUB XP)
+`multipart/form-data` com **`carteira`** (Minha carteira) e **`diversificacao`**
+(Diversificação), .xlsx, e `data` opcional (`YYYY-MM-DD`, não pode ser futura;
+padrão: hoje em São Paulo). Os dois arquivos são obrigatórios. Responde `201` com o
+mesmo resumo abaixo, mais `"tipo": "hub"` e `"ativos": <quantidade>`.
+
+Para cada conta: atualiza nome/suitability/última movimentação, grava o saldo
+(Patrimônio XP) e o saldo disponível na data, substitui os ativos daquela data e
+recalcula a distribuição por classe a partir dos ativos.
+
+### `POST /api/imports` (planilha consolidada, legado)
 `multipart/form-data`, campo **`arquivo`** (.xlsx, até 5 MB). Responde `201`:
 
 ```jsonc
@@ -124,7 +165,46 @@ mantidas; célula de saldo vazia = sem fechamento (diferente de 0). A
 diversificação da planilha vale para a data de fechamento mais recente dela.
 
 ### `GET /api/imports`
-Últimos 50 uploads: `{ "importacoes": [{ "id", "arquivo", "enviado_em", "resumo" }] }`.
+Últimos 50 uploads: `{ "importacoes": [{ "id", "arquivo", "enviado_em", "tipo", "resumo" }] }`
+(`tipo`: `"hub"` ou `"planilha"`).
+
+## Ativos
+
+```jsonc
+{ "id": "uuid", "classe": "rf",          // rf | rv | ci | int
+  "produto": "Renda Fixa", "sub_produto": "CDB", "nome": "CDB Banco X", "emissor": "Banco X",
+  "vencimento": "2027-05-10",            // ou null
+  "quantidade": 10, "valor": 10500.5,
+  "rentabilidade": 0.123,                // fração; null se não informada
+  "taxa": "110% do CDI",                 // texto original da taxa, se houver
+  "liquidez": "dias",                    // diaria | dias | vencimento | null
+  "liquidez_dias": 2 }
+```
+Liquidez: usa a coluna do relatório; sem ela, é inferida (ações/FIIs/exterior D+2,
+Tesouro D+1, "liquidez diária" D+0, títulos com vencimento → no vencimento).
+
+- `GET /api/positions` → `{ "ativos": [ …Ativo, "cliente_id", "cliente_nome", "data" ] }`
+  (posição mais recente de cada cliente).
+
+## Acessos (atalhos da visão geral)
+
+`{ "id", "nome", "url", "icone", "ordem" }`, `icone` em
+`globe | mail | users | map | building | link | chart | calendar`.
+
+- `GET /api/links` → `{ "acessos": [...] }`
+- `POST /api/links` `{ nome, url, icone? }` → `201` (só http/https; sem esquema, assume https)
+- `PATCH /api/links/:id` com qualquer de `{ nome, url, icone }`
+- `DELETE /api/links/:id` → `204`
+
+## Assistente de IA
+
+`POST /api/assistant`
+```jsonc
+{ "mensagens": [{ "papel": "usuario", "texto": "Prepare a pauta da reunião" }],  // até 40, começa e termina com "usuario"
+  "cliente_id": "uuid" }   // opcional: com ele, o contexto é o cliente; sem ele, a carteira e as tarefas
+```
+→ `{ "resposta": "…" }` (markdown simples). `503` sem `GEMINI_API_KEY`, `429` no limite
+de uso, `502` se a IA falhar. Os dados do contexto são enviados ao Google (Gemini).
 
 ---
 
@@ -151,9 +231,11 @@ Objeto:
 
 Nunca aparecem no modo apresentação.
 ```jsonc
-{ "id": "uuid", "cliente_id": "uuid", "texto": "…", "criada_em": "…", "atualizada_em": "…" }
+{ "id": "uuid", "cliente_id": "uuid", "titulo": "Reunião de revisão",   // ou null
+  "data": "2026-12-01",            // data do fato (padrão: dia da criação)
+  "texto": "…", "criada_em": "…", "atualizada_em": "…" }
 ```
 - `GET /api/clients/:id/notes` → `{ "notas": [...] }`
-- `POST /api/clients/:id/notes` `{ texto }` → `201`
-- `PATCH /api/notes/:id` `{ texto }`
+- `POST /api/clients/:id/notes` `{ texto, titulo?, data? }` → `201`
+- `PATCH /api/notes/:id` com qualquer de `{ texto, titulo, data }`
 - `DELETE /api/notes/:id` → `204`

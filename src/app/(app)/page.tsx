@@ -1,18 +1,22 @@
 import Link from "next/link";
-import { IconArrowUpRight, IconChecklist, IconClock, IconFile, IconPlus, IconTrend, IconUpload, IconUsers, IconWarning } from "@/components/icons";
+import { IconArrowUpRight, IconChecklist, IconPlus, IconTrend, IconUpload, IconUsers } from "@/components/icons";
 import { HeaderStat, PageHeader } from "@/components/page-header";
 import { TaskItem } from "@/components/tasks/task-item";
 import { CountUp } from "@/components/ui/count-up";
 import { DistributionBlocks } from "@/components/ui/distribution";
-import { EvolutionChart } from "@/components/ui/evolution-chart";
+import { PeriodoChart } from "@/components/portfolio/periodo-chart";
 import ui from "@/components/ui/ui.module.css";
 import { CLASSES } from "@/lib/classes";
-import { getDashboard, getImports, getTasks } from "@/lib/data";
-import { brlCompacto, brlSinal, data, dataHora, diaMes, nomeCurto, pct, pctSinal } from "@/lib/format";
+import { getAttention, getDashboard, getQuickLinks, getTasks } from "@/lib/data";
+import { brlCompacto, brlSinal, data, diaMes, nomeCurto, pct, pctSinal } from "@/lib/format";
+import { AttentionCard } from "./attention-card";
+import { LinksCard } from "./links-card";
 import styles from "./visao-geral.module.css";
 
 export default async function VisaoGeralPage() {
-  const [{ resumo, lista }, tarefas, importacoes] = await Promise.all([getDashboard(), getTasks(), getImports(4)]);
+  const dash = await getDashboard();
+  const { resumo, lista } = dash;
+  const [tarefas, pontos, links] = await Promise.all([getTasks(), getAttention(dash), getQuickLinks()]);
   const ref = resumo.data_referencia;
 
   if (!ref) {
@@ -41,25 +45,6 @@ export default async function VisaoGeralPage() {
   const maiores = clientes.filter((c) => c.saldo_atual !== null && c.saldo_atual > 0).slice(0, 4);
   const ultimo = resumo.evolucao.at(-1);
   const anterior = resumo.evolucao.at(-2);
-  const totalAtencao = atrasadas.length + desatualizados.length;
-  const atencao = [
-    ...atrasadas.map((t) => ({
-      id: `t-${t.id}`,
-      href: t.cliente_id ? `/clientes/${t.cliente_id}` : "/tarefas",
-      tipo: "tarefa" as const,
-      titulo: t.titulo,
-      detalhe: `${t.cliente_nome ? nomeCurto(t.cliente_nome) : "Geral"} · venceu em ${diaMes(t.data_limite!)}`,
-      selo: "Atrasada",
-    })),
-    ...desatualizados.map((c) => ({
-      id: `c-${c.id}`,
-      href: `/clientes/${c.id}`,
-      tipo: "cliente" as const,
-      titulo: nomeCurto(c.nome),
-      detalhe: `Fora do fechamento de ${diaMes(ref)} · último saldo em ${c.data_saldo ? diaMes(c.data_saldo) : "—"}`,
-      selo: "Desatualizado",
-    })),
-  ].slice(0, 5);
 
   return (
     <>
@@ -133,7 +118,7 @@ export default async function VisaoGeralPage() {
               </span>
             )}
           </div>
-          <EvolutionChart
+          <PeriodoChart
             pontos={resumo.evolucao.map((e) => ({ data: e.data, valor: e.patrimonio }))}
             referencia={anterior?.patrimonio}
             descricao={`Patrimônio por fechamento, de ${data(resumo.evolucao[0].data)} a ${data(ref)}. Último valor: ${brlCompacto(resumo.patrimonio_total)}.`}
@@ -149,7 +134,7 @@ export default async function VisaoGeralPage() {
         <section className={`${ui.card} ${styles.maiores} rv`} style={{ animationDelay: "380ms" }}>
           <div className={ui.cardHead}>
             <h2 className={ui.cardTitle}>Maiores carteiras</h2>
-            <Link href="/clientes" aria-label="Ver todos os clientes" className={`${ui.roundBtn} press`}>
+            <Link href="/clientes?situacao=todos" aria-label="Ver todos os clientes" className={`${ui.roundBtn} press`}>
               <IconArrowUpRight size={18} />
             </Link>
           </div>
@@ -252,15 +237,15 @@ export default async function VisaoGeralPage() {
           {resumo.distribuicao ? (
             <>
               <div className={styles.destaque}>
-                <span className={styles.distTotal}>{brlCompacto(resumo.patrimonio_total)}</span>
-                <span className={ui.muted}>em 4 classes, ponderado pelo saldo</span>
+                <span className={styles.distTotal}>{brlCompacto(Object.values(resumo.valor_por_classe).reduce((s, v) => s + v, 0))}</span>
+                <span className={ui.muted}>em 4 classes, com a conta internacional</span>
               </div>
               <DistributionBlocks dist={resumo.distribuicao} valores={resumo.valor_por_classe} />
             </>
           ) : (
             <p className={ui.empty}>
               Nenhum cliente ativo tem diversificação informada.
-              <span>Ela vem da planilha, junto com os saldos.</span>
+              <span>Ela vem do relatório Diversificação, na importação.</span>
             </p>
           )}
         </section>
@@ -289,66 +274,11 @@ export default async function VisaoGeralPage() {
 
       <div className={ui.row}>
         <section className={`${ui.card} ${styles.metade} rv`} style={{ animationDelay: "640ms" }}>
-          <div className={ui.cardHead}>
-            <h2 className={ui.cardTitle}>Pontos de atenção</h2>
-            {totalAtencao > 0 && <span className={`${ui.chip} ${ui.chipTomato}`}>{totalAtencao}</span>}
-          </div>
-          {atencao.length > 0 ? (
-            <div className={styles.lista}>
-              {atencao.map((a) => (
-                <Link key={a.id} href={a.href} className={ui.listRow}>
-                  <span className={styles.icone} data-tipo={a.tipo}>
-                    {a.tipo === "tarefa" ? <IconClock size={18} strokeWidth={2} /> : <IconWarning size={18} strokeWidth={2} />}
-                  </span>
-                  <span className={styles.textoLinha}>
-                    <strong>{a.titulo}</strong>
-                    <span className={ui.muted}>{a.detalhe}</span>
-                  </span>
-                  <span className={ui.chip}>{a.selo}</span>
-                </Link>
-              ))}
-              {totalAtencao > atencao.length && (
-                <Link href="/clientes?situacao=desatualizados" className={styles.mais}>
-                  e mais {totalAtencao - atencao.length}
-                </Link>
-              )}
-            </div>
-          ) : (
-            <p className={ui.empty}>
-              Tudo em dia.
-              <span>Nenhuma tarefa atrasada e todos os clientes no último fechamento.</span>
-            </p>
-          )}
+          <AttentionCard pontos={pontos} />
         </section>
 
         <section className={`${ui.card} ${styles.metade} rv`} style={{ animationDelay: "700ms" }}>
-          <div className={ui.cardHead}>
-            <h2 className={ui.cardTitle}>Últimas importações</h2>
-            <Link href="/importar" aria-label="Ver importações" className={`${ui.roundBtn} press`}>
-              <IconArrowUpRight size={18} />
-            </Link>
-          </div>
-          <ol className={styles.timeline}>
-            {importacoes.map((imp) => (
-              <li key={imp.id}>
-                <span className={styles.tlIcone}>
-                  <IconFile size={17} />
-                </span>
-                <span className={styles.textoLinha}>
-                  <strong className={styles.arquivo}>{imp.arquivo}</strong>
-                  <span className={ui.muted}>
-                    {dataHora(imp.enviado_em)} · {imp.resumo.clientes.na_planilha} clientes,{" "}
-                    {imp.resumo.clientes.novos} novos
-                  </span>
-                </span>
-                <span className={`${ui.chip} ${imp.resumo.avisos.length ? ui.chipButter : ""}`}>
-                  {imp.resumo.avisos.length
-                    ? `${imp.resumo.avisos.length} ${imp.resumo.avisos.length === 1 ? "aviso" : "avisos"}`
-                    : "Sem avisos"}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <LinksCard links={links} />
         </section>
       </div>
     </>

@@ -5,7 +5,10 @@
  * aportes/resgates com rentabilidade; NÃO é rentabilidade.
  */
 
-export type Snapshot = { asOf: string; balance: number };
+import { avaliarAderencia, normalizarPerfil } from "@/lib/suitability";
+
+/** `available` = saldo disponível em conta (só nas importações do HUB). */
+export type Snapshot = { asOf: string; balance: number; available?: number | null };
 
 /** Frações de 0 a 1. `int` = INT. da planilha. */
 export type Distribution = { rf: number; rv: number; ci: number; int: number };
@@ -19,7 +22,57 @@ export type ClientData = {
   snapshots: Snapshot[];
   /** Diversificação mais recente, se houver. */
   allocation: Distribution | null;
+  /** Perfil de investidor como veio do HUB (texto livre). */
+  suitability?: string | null;
+  /** Última movimentação na conta (ISO). */
+  lastMovementAt?: string | null;
+  /** Ativos da importação mais recente do cliente. */
+  positions?: Position[];
+  positionsAsOf?: string | null;
 };
+
+export type Position = {
+  id: string;
+  assetClass: keyof Distribution;
+  product: string | null;
+  subProduct: string | null;
+  name: string;
+  issuer: string | null;
+  maturity: string | null;
+  quantity: number | null;
+  value: number;
+  profitability: number | null;
+  rateLabel: string | null;
+  liquidity: "diaria" | "dias" | "vencimento" | null;
+  liquidityDays: number | null;
+};
+
+/** Ativo como sai na API (nomes em português, como o resto do contrato). */
+export function positionDto(p: Position) {
+  return {
+    id: p.id,
+    classe: p.assetClass,
+    produto: p.product,
+    sub_produto: p.subProduct,
+    nome: p.name,
+    emissor: p.issuer,
+    vencimento: p.maturity,
+    quantidade: p.quantity,
+    valor: p.value,
+    rentabilidade: p.profitability,
+    taxa: p.rateLabel,
+    liquidez: p.liquidity,
+    liquidez_dias: p.liquidityDays,
+  };
+}
+
+/** Maior e menor rentabilidade entre os ativos que têm essa informação. */
+export function destaquesRentabilidade(positions: Position[]) {
+  const com = positions.filter((p) => p.profitability !== null);
+  if (com.length === 0) return null;
+  const ord = [...com].sort((a, b) => b.profitability! - a.profitability!);
+  return { maior: positionDto(ord[0]), menor: com.length > 1 ? positionDto(ord[ord.length - 1]) : null };
+}
 
 const round = (n: number, digits: number) => {
   const f = 10 ** digits;
@@ -58,6 +111,16 @@ export function valueByClass(balance: number, dist: Distribution | null) {
   };
 }
 
+/** Soma dos ativos por classe, ou null se não houver ativos da data do último saldo em diante. */
+function valorDosAtivos(client: ClientData) {
+  const last = client.snapshots.at(-1);
+  if (!client.positions?.length || !client.positionsAsOf || (last && client.positionsAsOf < last.asOf)) return null;
+  const soma = emptyDistribution();
+  for (const p of client.positions) soma[p.assetClass] += p.value;
+  return { rf: money(soma.rf), rv: money(soma.rv), ci: money(soma.ci), int: money(soma.int) };
+}
+const somar = (d: Distribution) => money(d.rf + d.rv + d.ci + d.int);
+
 export function clientSummary(client: ClientData, refDate: string | null) {
   const { snapshots } = client;
   const last = snapshots.at(-1) ?? null;
@@ -77,6 +140,12 @@ export function clientSummary(client: ClientData, refDate: string | null) {
     ...(last ? delta(last.balance, prev?.balance ?? null) : delta(0, null)),
     ativo: saldo !== null && saldo > 0,
     distribuicao: client.allocation,
+    /** Saldo disponível em conta no último fechamento (null se o relatório não trouxe). */
+    saldo_disponivel: last?.available ?? null,
+    suitability: client.suitability ?? null,
+    perfil: normalizarPerfil(client.suitability),
+    ultima_movimentacao: client.lastMovementAt ?? null,
+    aderencia: avaliarAderencia(client.suitability ?? null, client.allocation),
   };
 }
 
@@ -90,13 +159,17 @@ export function clientHistory(client: ClientData) {
 
 export function clientDetail(client: ClientData, refDate: string | null) {
   const summary = clientSummary(client, refDate);
+  const dosAtivos = valorDosAtivos(client);
   return {
     ...summary,
+    // Com a lista de ativos, vale a soma deles: o Patrimônio XP não inclui a conta internacional.
     valor_por_classe:
-      summary.saldo_atual === null
-        ? null
-        : valueByClass(summary.saldo_atual, client.allocation),
+      dosAtivos ?? (summary.saldo_atual === null ? null : valueByClass(summary.saldo_atual, client.allocation)),
+    total_distribuido: dosAtivos ? somar(dosAtivos) : summary.saldo_atual,
     historico: clientHistory(client),
+    data_ativos: client.positionsAsOf ?? null,
+    ativos: (client.positions ?? []).map(positionDto),
+    destaques: destaquesRentabilidade(client.positions ?? []),
   };
 }
 
@@ -116,7 +189,25 @@ export function presentationView(client: ClientData, refDate: string | null) {
     variacao_saldo_pct: d.variacao_saldo_pct,
     distribuicao: d.distribuicao,
     valor_por_classe: d.valor_por_classe,
+    total_distribuido: d.total_distribuido,
     historico: d.historico,
+    saldo_disponivel: d.saldo_disponivel,
+    saldo_anterior: d.saldo_anterior,
+    data_ativos: d.data_ativos,
+    ativos: d.ativos.map((a) => ({
+      id: a.id,
+      classe: a.classe,
+      produto: a.produto,
+      nome: a.nome,
+      emissor: a.emissor,
+      vencimento: a.vencimento,
+      valor: a.valor,
+      rentabilidade: a.rentabilidade,
+      taxa: a.taxa,
+      liquidez: a.liquidez,
+      liquidez_dias: a.liquidez_dias,
+    })),
+    destaques: d.destaques,
   };
 }
 
@@ -144,7 +235,7 @@ export function dashboard(clients: ClientData[]) {
   const atual = evolucao.at(-1) ?? null;
   const anterior = evolucao.at(-2) ?? null;
 
-  // distribuição consolidada: média ponderada pelo saldo atual de quem tem diversificação
+  // distribuição consolidada: média ponderada pelos ativos (ou pelo saldo atual, sem a lista) de quem tem diversificação
   let ativos = 0;
   let coberto = 0;
   const porClasse = emptyDistribution();
@@ -154,16 +245,18 @@ export function dashboard(clients: ClientData[]) {
     ativos += 1;
     if (!c.allocation) continue;
     coberto += last.balance;
-    for (const k of CLASSES) porClasse[k] += last.balance * c.allocation[k];
+    const valores = valorDosAtivos(c);
+    for (const k of CLASSES) porClasse[k] += valores ? valores[k] : last.balance * c.allocation[k];
   }
   const patrimonio = atual?.patrimonio ?? 0;
+  const totalClasses = CLASSES.reduce((s, k) => s + porClasse[k], 0);
   const distribuicao =
-    coberto > 0
+    coberto > 0 && totalClasses > 0
       ? {
-          rf: round(porClasse.rf / coberto, 6),
-          rv: round(porClasse.rv / coberto, 6),
-          ci: round(porClasse.ci / coberto, 6),
-          int: round(porClasse.int / coberto, 6),
+          rf: round(porClasse.rf / totalClasses, 6),
+          rv: round(porClasse.rv / totalClasses, 6),
+          ci: round(porClasse.ci / totalClasses, 6),
+          int: round(porClasse.int / totalClasses, 6),
         }
       : null;
 

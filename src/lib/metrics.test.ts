@@ -178,8 +178,19 @@ describe("presentationView (o que o cliente pode ver)", () => {
         "distribuicao",
         "valor_por_classe",
         "historico",
+        "saldo_disponivel",
+        "saldo_anterior",
+        "total_distribuido",
+        "data_ativos",
+        "ativos",
+        "destaques",
       ].sort(),
     );
+  });
+
+  it("não leva o perfil de investidor nem a análise de aderência (são internos)", () => {
+    const json = JSON.stringify(presentationView({ ...A, suitability: "Moderado" }, D2));
+    expect(json).not.toMatch(/suitability|perfil|aderencia|Moderado/);
   });
 
   it("não carrega código interno, notas nem tarefas, mesmo que existam no objeto", () => {

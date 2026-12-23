@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { getDb, tables } from "@/db";
 import { type IdContext, idParam, jsonBody, notFound, protectedRoute } from "@/lib/api/route";
 import { noteDto, noteSchema } from "@/lib/tasks";
@@ -17,14 +17,17 @@ export const GET = protectedRoute<IdContext>(async (_req, ctx) => {
     .select()
     .from(clientNotes)
     .where(eq(clientNotes.clientId, id))
-    .orderBy(desc(clientNotes.createdAt));
+    .orderBy(desc(sql`coalesce(${clientNotes.occurredOn}, ${clientNotes.createdAt}::date)`), desc(clientNotes.createdAt));
   return Response.json({ notas: rows.map(noteDto) });
 });
 
 export const POST = protectedRoute<IdContext>(async (req, ctx) => {
   const id = await idParam(ctx);
-  const { texto } = noteSchema.parse(await jsonBody(req));
+  const { texto, titulo, data } = noteSchema.parse(await jsonBody(req));
   await assertClient(id);
-  const [row] = await getDb().insert(clientNotes).values({ clientId: id, body: texto }).returning();
+  const [row] = await getDb()
+    .insert(clientNotes)
+    .values({ clientId: id, body: texto, title: titulo || null, occurredOn: data ?? null })
+    .returning();
   return Response.json(noteDto(row), { status: 201 });
 });

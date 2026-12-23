@@ -9,11 +9,15 @@ const { clients, imports, balanceSnapshots, allocationSnapshots } = tables;
 export type ImportSummary = {
   importacao_id: string;
   arquivo: string;
+  /** "planilha" = planilha consolidada antiga; "hub" = Minha carteira + Diversificação. Ausente em importações antigas. */
+  tipo?: "planilha" | "hub";
   ja_importado: boolean;
   datas_fechamento: string[];
   clientes: { na_planilha: number; novos: number; atualizados: number };
   saldos: { novos: number; alterados: number; inalterados: number };
   diversificacoes: number;
+  /** Ativos gravados (só na importação do HUB). */
+  ativos?: number;
   avisos: { linha: number | null; mensagem: string }[];
 };
 
@@ -73,6 +77,7 @@ export async function applyImport(
   const summary: ImportSummary = {
     importacao_id: importId,
     arquivo: file.name,
+    tipo: "planilha",
     ja_importado: Boolean(sameFile),
     datas_fechamento: parsed.snapshotDates,
     clientes: { na_planilha: parsed.clients.length, novos, atualizados: parsed.clients.length - novos },

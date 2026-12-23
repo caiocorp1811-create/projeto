@@ -246,3 +246,23 @@
   color: var(--muted);
   padding: 0 6px;
 }
+
+.aba {
+  height: 40px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+
+.aba[aria-current="page"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}

@@ -6,6 +6,12 @@
  */
 import type {
   ApiErrorBody,
+  AssistantRequest,
+  GlobalPosition,
+  LinkInput,
+  NoteInput,
+  QuickLink,
+  UpdateClientInput,
   ClientDetail,
   ClientList,
   ClientListParams,
@@ -78,13 +84,31 @@ export const api = {
     get: (id: string) => request<ClientDetail>(`/clients/${id}`),
     presentation: (id: string) => request<ClientPresentation>(`/clients/${id}/presentation`),
     notes: (id: string) => request<{ notas: Note[] }>(`/clients/${id}/notes`),
-    addNote: (id: string, texto: string) =>
-      request<Note>(`/clients/${id}/notes`, { method: "POST", json: { texto } }),
+    addNote: (id: string, input: string | NoteInput) =>
+      request<Note>(`/clients/${id}/notes`, { method: "POST", json: typeof input === "string" ? { texto: input } : input }),
+    update: (id: string, input: UpdateClientInput) =>
+      request<{ id: string; nome: string; codigo: string; suitability: string | null }>(`/clients/${id}`, {
+        method: "PATCH",
+        json: input,
+      }),
+    remove: (id: string) => request<void>(`/clients/${id}`, { method: "DELETE" }),
   },
 
+  links: {
+    list: () => request<{ acessos: QuickLink[] }>("/links"),
+    create: (input: LinkInput) => request<QuickLink>("/links", { method: "POST", json: input }),
+    update: (id: string, input: Partial<LinkInput>) => request<QuickLink>(`/links/${id}`, { method: "PATCH", json: input }),
+    remove: (id: string) => request<void>(`/links/${id}`, { method: "DELETE" }),
+  },
+
+  positions: () => request<{ ativos: GlobalPosition[] }>("/positions"),
+
+  assistant: (input: AssistantRequest) =>
+    request<{ resposta: string }>("/assistant", { method: "POST", json: input }),
+
   notes: {
-    update: (id: string, texto: string) =>
-      request<Note>(`/notes/${id}`, { method: "PATCH", json: { texto } }),
+    update: (id: string, input: string | Partial<NoteInput>) =>
+      request<Note>(`/notes/${id}`, { method: "PATCH", json: typeof input === "string" ? { texto: input } : input }),
     remove: (id: string) => request<void>(`/notes/${id}`, { method: "DELETE" }),
   },
 
@@ -100,7 +124,15 @@ export const api = {
   },
 
   imports: {
-    /** Planilha .xlsx de até 5 MB. */
+    /** Relatórios do HUB XP (os dois obrigatórios). `data`: AAAA-MM-DD da posição (padrão: hoje). */
+    uploadHub: (carteira: File, diversificacao: File, data?: string) => {
+      const form = new FormData();
+      form.set("carteira", carteira);
+      form.set("diversificacao", diversificacao);
+      if (data) form.set("data", data);
+      return request<ImportSummary>("/imports", { method: "POST", body: form });
+    },
+    /** Planilha consolidada antiga (.xlsx de até 5 MB). */
     upload: (arquivo: File) => {
       const form = new FormData();
       form.set("arquivo", arquivo);
